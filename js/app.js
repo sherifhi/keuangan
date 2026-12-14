@@ -1240,6 +1240,35 @@ function updateSettingsIconPreview() {
   });
 }
 
+async function persistDraftVisualBranding() {
+  if (!state.profile) return;
+  const oldTheme = (state.profile.themeColor || '').toLowerCase();
+  const newTheme = (state.draftThemeColor || '#0f766e');
+
+  const updated = {
+    ...state.profile,
+    themeColor: newTheme,
+    iconType: state.draftIconType,
+    iconPreset: state.draftIconPreset,
+    customIconDataUrl: state.draftIconType === 'custom' ? state.draftCustomIconUrl : ''
+  };
+
+  // Selaraskan warna dompet utama bawaan jika masih memakai warna tema sebelumnya
+  if (oldTheme && oldTheme !== newTheme.toLowerCase()) {
+    for (const w of state.wallets) {
+      if ((w.color || '').toLowerCase() === oldTheme && /^(w_tunai|w_kas_utama|w_dompet)$/.test(w.id)) {
+        await db.saveWallet({ ...w, color: newTheme });
+      }
+    }
+  }
+
+  await db.saveProfile(updated);
+  await reloadState();
+  await syncBrandingEverywhere(state.profile);
+  renderDashboard();
+  renderReport();
+}
+
 // ---------- PIN LOCK SCREEN ----------
 
 function updateLockButtonsVisibility() {
@@ -1299,9 +1328,19 @@ function handlePinInput(digit) {
 // ---------- PWA SERVICE WORKER & INSTALL HANDLERS ----------
 
 function setupPwaAndOfflineHandlers() {
-  // Register Service Worker
+  // Register Service Worker & auto-refresh sekali saat versi baru aktif
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch((err) => {
+    let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update().catch(() => {});
+    }).catch((err) => {
       console.warn('Registrasi Service Worker gagal:', err);
     });
   }
@@ -1521,23 +1560,27 @@ function setupEventListeners() {
       return;
     }
 
-    // Pilih Swatch Warna Tema
+    // Pilih Swatch Warna Tema (langsung tersimpan & tersinkronisasi)
     const swatch = e.target.closest('[data-pick-color]');
     if (swatch) {
       state.draftThemeColor = swatch.dataset.pickColor;
       applyThemeColor(state.draftThemeColor);
       renderThemeSwatches();
       updateSettingsIconPreview();
+      await persistDraftVisualBranding();
+      showToast('Warna tema aplikasi & laporan diperbarui!');
       return;
     }
 
-    // Pilih Preset Ikon
+    // Pilih Preset Ikon (langsung tersimpan & tersinkronisasi)
     const iconOpt = e.target.closest('[data-pick-icon]');
     if (iconOpt) {
       state.draftIconType = 'preset';
       state.draftIconPreset = iconOpt.dataset.pickIcon;
       renderPresetIconPicker();
       updateSettingsIconPreview();
+      await persistDraftVisualBranding();
+      showToast('Ikon aplikasi diperbarui!');
     }
   });
 
@@ -1751,12 +1794,18 @@ function setupEventListeners() {
     window.open(`https://wa.me/?text=${encodeURIComponent(state.lastWaCaption)}`, '_blank', 'noopener');
   });
 
-  // Pengaturan: Warna Kustom & Upload Logo Kustom
+  // Pengaturan: Warna Kustom & Upload Logo Kustom (langsung tersimpan otomatis)
   document.getElementById('set-custom-color').addEventListener('input', (e) => {
     state.draftThemeColor = e.target.value;
     applyThemeColor(state.draftThemeColor);
     renderThemeSwatches();
     updateSettingsIconPreview();
+  });
+
+  document.getElementById('set-custom-color').addEventListener('change', async (e) => {
+    state.draftThemeColor = e.target.value;
+    await persistDraftVisualBranding();
+    showToast('Warna tema kustom berhasil diterapkan ke aplikasi & laporan!');
   });
 
   document.getElementById('set-logo-upload').addEventListener('change', async (e) => {
@@ -1767,7 +1816,8 @@ function setupEventListeners() {
       state.draftIconType = 'custom';
       renderPresetIconPicker();
       updateSettingsIconPreview();
-      showToast('Logo berhasil dimuat! Klik Simpan Identitas untuk menerapkan.');
+      await persistDraftVisualBranding();
+      showToast('Logo kustom berhasil diterapkan!');
     } catch (_) {
       showToast('Gagal membaca file gambar logo.');
     }

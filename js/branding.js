@@ -54,7 +54,11 @@ export function applyThemeColor(hex) {
  */
 export function renderBrandAvatar(el, profile) {
   if (!el) return;
-  el.style.background = profile.themeColor || '#0f766e';
+  if (el.id === 'preview-custom-icon') {
+    el.style.background = profile.themeColor || '#0f766e';
+  } else {
+    el.style.background = '';
+  }
   if (profile.iconType === 'custom' && profile.customIconDataUrl) {
     el.innerHTML = `<img src="${profile.customIconDataUrl}" alt="Logo" />`;
   } else {

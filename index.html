@@ -155,21 +155,30 @@
         <section id="view-dashboard" class="view-section active">
           <div class="hero-card">
             <div class="hero-top">
-              <div>
+              <div style="min-width:0;">
                 <div class="hero-label">Total Saldo Seluruh Pos Kas</div>
                 <div class="hero-balance" id="dash-total-balance">Rp 0</div>
               </div>
-              <button type="button" class="icon-pill-btn admin-only" data-nav="settings" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.25);color:#fff;font-size:0.8rem;">
-                ✏️ Setup Identitas
-              </button>
+              <div class="hero-top-right">
+                <span class="hero-period-pill">📅 <span class="dash-period-label">Bulan Ini</span></span>
+                <button type="button" class="icon-pill-btn admin-only" data-nav="settings" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.28);color:#fff;font-size:0.78rem;min-height:32px;padding:4px 11px;">
+                  ✏️ Setup
+                </button>
+              </div>
             </div>
             <div class="hero-stats-grid">
               <div class="hero-stat-box">
-                <div class="hero-stat-label"><span>⬇️</span> Pemasukan (<span class="dash-period-label">Bulan Ini</span>)</div>
+                <div class="hero-stat-head">
+                  <span class="hero-arrow in">↓</span>
+                  <span class="hero-stat-title">Pemasukan</span>
+                </div>
                 <div class="hero-stat-val" id="dash-period-income">Rp 0</div>
               </div>
               <div class="hero-stat-box">
-                <div class="hero-stat-label"><span>⬆️</span> Pengeluaran (<span class="dash-period-label">Bulan Ini</span>)</div>
+                <div class="hero-stat-head">
+                  <span class="hero-arrow out">↑</span>
+                  <span class="hero-stat-title">Pengeluaran</span>
+                </div>
                 <div class="hero-stat-val" id="dash-period-expense">Rp 0</div>
               </div>
             </div>

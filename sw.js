@@ -6,7 +6,7 @@
  *    sehingga perubahan Nama Aplikasi, Warna Tema & Logo ikut terpasang saat Install PWA!
  */
 
-const CACHE_NAME = 'kasku-pwa-cache-v3';
+const CACHE_NAME = 'kasku-pwa-cache-v4';
 const BASE_DB_NAME = 'KasKuPWA_DB';
 const DB_VERSION = 1;
 
@@ -136,20 +136,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. Strategi Offline-First (Cache-First lalu update di latar belakang)
+  // 3. Strategi Network-First dengan Fallback Offline Cache (agar update langsung tampil & tetap 100% jalan saat offline)
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const clone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return networkResponse;
-        })
-        .catch(() => cachedResponse);
-
-      return cachedResponse || fetchPromise;
-    })
+    fetch(event.request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const clone = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return networkResponse;
+      })
+      .catch(() => caches.match(event.request, { ignoreSearch: true }))
   );
 });

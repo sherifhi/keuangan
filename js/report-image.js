@@ -73,15 +73,20 @@ export async function renderWhatsAppReportImage({
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const theme = profile.themeColor || '#0f766e';
-  const themeDark = darkenHex(theme, 0.78);
-  const themeSoft = lightenHex(theme, 0.91);
+  const liveCssTheme = typeof document !== 'undefined'
+    ? getComputedStyle(document.documentElement).getPropertyValue('--primary').trim()
+    : '';
+  const theme = (liveCssTheme && liveCssTheme.startsWith('#'))
+    ? liveCssTheme
+    : (profile.themeColor || '#0f766e');
+  const themeDark = darkenHex(theme, 0.8);
+  const themeSoft = lightenHex(theme, 0.9);
 
   // Background Utama
   ctx.fillStyle = '#f4f7f6';
   ctx.fillRect(0, 0, W, H);
 
-  // 1. HEADER BANNER
+  // 1. HEADER BANNER (100% senada dengan warna tema aplikasi)
   const headerGrad = ctx.createLinearGradient(0, 0, W, 210);
   headerGrad.addColorStop(0, theme);
   headerGrad.addColorStop(1, themeDark);
@@ -94,8 +99,8 @@ export async function renderWhatsAppReportImage({
   ctx.arc(W - 80, 40, 140, 0, Math.PI * 2);
   ctx.fill();
 
-  // Ikon Aplikasi di Header
-  const iconCanvas = await generateAppIconCanvas(profile, 112, true);
+  // Ikon Aplikasi di Header (selalu menggunakan warna tema aktif)
+  const iconCanvas = await generateAppIconCanvas({ ...profile, themeColor: theme }, 112, true);
   ctx.save();
   drawRoundedRect(ctx, PAD - 3, 44, 106, 106, 24);
   ctx.fillStyle = 'rgba(255,255,255,0.22)';
