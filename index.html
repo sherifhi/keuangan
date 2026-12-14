@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KasKu — Manajemen Keuangan Fleksibel</title>
+  <meta name="description" content="Aplikasi PWA Manajemen Keuangan Fleksibel untuk Mushola, Masjid, Kas RT/RW, Organisasi, UMKM & Keluarga" />
+
+  <!-- PWA & Mobile Meta Tags -->
+  <meta name="theme-color" id="meta-theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" id="meta-apple-title" content="KasKu" />
+
+  <link rel="manifest" id="link-manifest" href="./manifest.json" />
+  <link rel="icon" id="link-favicon" type="image/png" href="./assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" id="link-apple-icon" href="./assets/icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body data-role="bendahara">
+  <!-- LAYAR KUNCI PIN LOKAL (OPSIONAL) -->
+  <div id="pin-overlay" class="pin-overlay" aria-hidden="true">
+    <div class="brand-avatar" id="pin-brand-avatar" style="width:64px;height:64px;border-radius:18px;margin-bottom:12px;"></div>
+    <h2 id="pin-app-name" style="margin:0;font-size:1.25rem;">Kas Terkunci</h2>
+    <p style="margin:4px 0 0;color:var(--text-muted);font-size:0.9rem;">Masukkan 4 digit PIN Pengurus untuk membuka aplikasi</p>
+
+    <div class="pin-dots" id="pin-dots">
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+      <span class="pin-dot"></span>
+    </div>
+    <p id="pin-error" style="color:var(--expense);font-size:0.86rem;min-height:20px;margin:0 0 10px;font-weight:600;"></p>
+
+    <div class="pin-pad" id="pin-pad">
+      <button type="button" class="pin-key" data-digit="1">1</button>
+      <button type="button" class="pin-key" data-digit="2">2</button>
+      <button type="button" class="pin-key" data-digit="3">3</button>
+      <button type="button" class="pin-key" data-digit="4">4</button>
+      <button type="button" class="pin-key" data-digit="5">5</button>
+      <button type="button" class="pin-key" data-digit="6">6</button>
+      <button type="button" class="pin-key" data-digit="7">7</button>
+      <button type="button" class="pin-key" data-digit="8">8</button>
+      <button type="button" class="pin-key" data-digit="9">9</button>
+      <button type="button" class="pin-key" data-action="clear" style="font-size:0.9rem;">Ulang</button>
+      <button type="button" class="pin-key" data-digit="0">0</button>
+      <button type="button" class="pin-key" data-action="back">⌫</button>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- SIDEBAR NAVIGASI (DESKTOP) -->
+    <aside class="sidebar no-print">
+      <div class="sidebar-brand">
+        <div class="brand-avatar" id="side-brand-avatar"></div>
+        <div class="brand-text">
+          <h1 class="brand-title" id="side-brand-title">Kas Mushola Al-Ikhlas</h1>
+          <p class="brand-subtitle" id="side-brand-subtitle">Laporan Kas & Infaq</p>
+        </div>
+      </div>
+
+      <!-- KARTU STATUS PERAN (BENDAHARA / ADMIN) -->
+      <div class="role-card-sidebar">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <span style="font-size:0.76rem;color:var(--text-muted);font-weight:600;">Antarmuka Aktif:</span>
+          <span id="side-role-badge" class="role-badge bendahara">👤 Bendahara</span>
+        </div>
+        <button type="button" class="icon-pill-btn" id="btn-role-switch-desktop" style="width:100%;justify-content:center;font-size:0.82rem;">
+          🔑 Masuk Mode Admin
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Navigasi Utama">
+        <button type="button" class="side-nav-btn active" data-nav="dashboard">
+          <span>📊</span> <span>Ringkasan Kas</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-nav="history">
+          <span>📋</span> <span>Riwayat Transaksi</span>
+        </button>
+        <button type="button" class="side-nav-btn" data-nav="reports">
+          <span>🖨️</span> <span>Laporan ke Warga</span>
+        </button>
+        <button type="button" class="side-nav-btn admin-only" data-nav="settings">
+          <span>⚙️</span> <span>Setup Aplikasi (Admin)</span>
+        </button>
+        <button type="button" class="side-nav-btn cta-add" data-nav="form">
+          <span>➕</span> <span>Input Pemasukan / Pengeluaran</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" class="icon-pill-btn install-highlight" id="btn-install-desktop" style="justify-content:center;">
+          📲 Install Aplikasi ke HP / PC
+        </button>
+        <button type="button" class="icon-pill-btn" id="btn-lock-desktop" style="display:none;justify-content:center;">
+          🔒 Kunci Layar Sekarang
+        </button>
+        <div id="net-status-desktop" style="font-size:0.78rem;color:var(--text-muted);text-align:center;">
+          ✓ Tersimpan Otomatis (Offline-First)
+        </div>
+      </div>
+    </aside>
+
+    <!-- AREA UTAMA -->
+    <div class="main-area">
+      <!-- TOPBAR MOBILE -->
+      <header class="topbar no-print">
+        <div class="topbar-left">
+          <div class="brand-avatar" id="top-brand-avatar" style="width:40px;height:40px;border-radius:12px;"></div>
+          <div class="brand-text">
+            <h1 class="brand-title" id="top-brand-title">Kas Mushola Al-Ikhlas</h1>
+            <p class="brand-subtitle" id="top-brand-subtitle">Laporan Kas & Infaq</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <span id="offline-indicator" class="offline-badge" style="display:none;">Offline</span>
+          <button type="button" class="icon-pill-btn" id="btn-role-switch-mobile" title="Ganti Peran Bendahara / Admin">🔑 Admin</button>
+          <button type="button" class="icon-pill-btn" id="btn-lock-mobile" style="display:none;" title="Kunci Layar">🔒</button>
+          <button type="button" class="icon-pill-btn install-highlight" id="btn-install-mobile">📲 Install</button>
+        </div>
+      </header>
+
+      <main class="page-container">
+        <!-- BANNER STATUS PERAN -->
+        <div class="bendahara-welcome-bar bendahara-only no-print">
+          <div>
+            <strong style="color:var(--primary);">👤 Mode Bendahara</strong>
+            <span style="color:var(--text-muted);"> — Input pemasukan, pengeluaran & laporan kas ke warga/jamaah.</span>
+          </div>
+          <button type="button" class="mini-btn" id="btn-open-admin-from-bar" title="Hanya untuk Admin Setup">
+            🔑 Setup Admin
+          </button>
+        </div>
+
+        <div class="admin-mode-banner admin-only no-print">
+          <div>
+            <strong>🛡️ Mode Admin Aktif (Setup & Pengaturan Penuh)</strong>
+            <div style="font-size:0.82rem;opacity:0.9;">Anda dapat mengatur identitas aplikasi, kategori, dompet kas, PIN hak akses, dan backup database.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="mini-btn" data-nav="settings" style="background:#ffffff;color:#78350f;border-color:#f59e0b;padding:7px 12px;">
+              ⚙️ Buka Panel Setup
+            </button>
+            <button type="button" class="mini-btn" id="btn-exit-admin-banner" style="background:#78350f;color:#ffffff;border-color:#78350f;padding:7px 12px;">
+              ↩ Kembali ke Mode Bendahara
+            </button>
+          </div>
+        </div>
+
+        <!-- ================================================================
+             1. VIEW: DASHBOARD RINGKAS
+             ================================================================ -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="hero-card">
+            <div class="hero-top">
+              <div>
+                <div class="hero-label">Total Saldo Seluruh Pos Kas</div>
+                <div class="hero-balance" id="dash-total-balance">Rp 0</div>
+              </div>
+              <button type="button" class="icon-pill-btn admin-only" data-nav="settings" style="background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.25);color:#fff;font-size:0.8rem;">
+                ✏️ Setup Identitas
+              </button>
+            </div>
+            <div class="hero-stats-grid">
+              <div class="hero-stat-box">
+                <div class="hero-stat-label"><span>⬇️</span> Pemasukan (<span class="dash-period-label">Bulan Ini</span>)</div>
+                <div class="hero-stat-val" id="dash-period-income">Rp 0</div>
+              </div>
+              <div class="hero-stat-box">
+                <div class="hero-stat-label"><span>⬆️</span> Pengeluaran (<span class="dash-period-label">Bulan Ini</span>)</div>
+                <div class="hero-stat-val" id="dash-period-expense">Rp 0</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Besar Cepat Ramah Sentuh -->
+          <div class="quick-actions-row">
+            <button type="button" class="big-action-btn income" id="btn-quick-income">
+              <span>➕</span> Catat Pemasukan
+            </button>
+            <button type="button" class="big-action-btn expense" id="btn-quick-expense">
+              <span>➖</span> Catat Pengeluaran
+            </button>
+          </div>
+
+          <!-- Filter Periode Ringkasan -->
+          <div class="card">
+            <div class="section-header" style="margin-bottom:10px;">
+              <div>
+                <h2 class="section-title" style="font-size:1.05rem;">Arus Kas & Grafik Periode</h2>
+                <p class="section-desc">Pilih rentang waktu untuk melihat pergerakan kas masuk & keluar</p>
+              </div>
+              <button type="button" class="mini-btn" id="btn-dash-to-wa" style="padding:7px 12px;font-size:0.82rem;color:var(--primary);border-color:var(--primary);">
+                📤 Bagikan Gambar ke WA
+              </button>
+            </div>
+
+            <div class="period-bar" id="dash-period-chips">
+              <button type="button" class="chip-btn" data-period="today">Hari Ini</button>
+              <button type="button" class="chip-btn" data-period="7days">7 Hari</button>
+              <button type="button" class="chip-btn active" data-period="month">Bulan Ini</button>
+              <button type="button" class="chip-btn" data-period="all">Semua Waktu</button>
+              <button type="button" class="chip-btn" data-period="custom">Rentang Tanggal</button>
+            </div>
+
+            <div class="custom-range-row" id="dash-custom-range" style="display:none;margin-bottom:12px;">
+              <input type="date" id="dash-start-date" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);" />
+              <span>s/d</span>
+              <input type="date" id="dash-end-date" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);" />
+            </div>
+
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background:var(--income);"></i>Pemasukan</span>
+              <span><i class="legend-dot" style="background:var(--expense);"></i>Pengeluaran</span>
+              <span style="margin-left:auto;font-weight:600;" id="dash-net-flow">Selisih: Rp 0</span>
+            </div>
+            <div class="chart-wrap" id="dash-chart-container"></div>
+          </div>
+
+          <!-- Saldo Per Pos / Dompet Kas -->
+          <div class="card">
+            <div class="section-header" style="margin-bottom:12px;">
+              <div>
+                <h2 class="section-title" style="font-size:1.05rem;">Saldo per Pos / Dompet Kas</h2>
+                <p class="section-desc">Rincian posisi dana berdasarkan tempat penyimpanan</p>
+              </div>
+              <button type="button" class="mini-btn admin-only" id="btn-manage-wallets-shortcut">+ Kelola Pos Kas</button>
+            </div>
+            <div class="wallets-grid" id="dash-wallets-grid"></div>
+          </div>
+
+          <!-- Transaksi Terbaru -->
+          <div class="card">
+            <div class="section-header" style="margin-bottom:12px;">
+              <h2 class="section-title" style="font-size:1.05rem;">Transaksi Terbaru</h2>
+              <button type="button" class="mini-btn" data-nav="history">Lihat Semua →</button>
+            </div>
+            <div class="tx-list" id="dash-recent-list"></div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             2. VIEW: FORM CATAT / EDIT TRANSAKSI
+             ================================================================ -->
+        <section id="view-form" class="view-section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title" id="form-page-title">Catat Transaksi Baru</h2>
+              <p class="section-desc">Isi nominal, kategori, dan keterangan transaksi dengan cepat</p>
+            </div>
+            <button type="button" class="btn btn-outline" id="btn-cancel-edit" style="display:none;min-height:40px;padding:6px 14px;">
+              Batal Edit
+            </button>
+          </div>
+
+          <form id="tx-form" class="card">
+            <input type="hidden" id="tx-id" value="" />
+
+            <div class="type-toggle">
+              <button type="button" class="type-toggle-btn active income" data-tx-type="income">
+                ⬇️ Pemasukan (Kas Masuk)
+              </button>
+              <button type="button" class="type-toggle-btn expense" data-tx-type="expense">
+                ⬆️ Pengeluaran (Kas Keluar)
+              </button>
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="tx-amount">Nominal (<span id="form-currency-label">Rp</span>) *</label>
+                <input type="number" id="tx-amount" class="amount-input" inputmode="numeric" min="1" step="any" placeholder="Contoh: 250000" required />
+                <div class="quick-nominal-row" id="quick-nominal-chips">
+                  <button type="button" class="nominal-chip" data-add="10000">+10 Rb</button>
+                  <button type="button" class="nominal-chip" data-add="50000">+50 Rb</button>
+                  <button type="button" class="nominal-chip" data-add="100000">+100 Rb</button>
+                  <button type="button" class="nominal-chip" data-add="500000">+500 Rb</button>
+                  <button type="button" class="nominal-chip" data-add="1000000">+1 Jt</button>
+                  <button type="button" class="nominal-chip" data-clear="1">Reset</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-grid two-col" style="margin-top:14px;">
+              <div class="field">
+                <label for="tx-date">Tanggal Transaksi *</label>
+                <input type="date" id="tx-date" required />
+              </div>
+
+              <div class="field">
+                <label for="tx-wallet">Pos / Dompet Kas *</label>
+                <select id="tx-wallet" required></select>
+              </div>
+
+              <div class="field">
+                <label for="tx-category">Kategori *</label>
+                <select id="tx-category" required></select>
+              </div>
+
+              <div class="field">
+                <label for="tx-party" id="lbl-tx-party">Keterangan / Donatur / Sumber</label>
+                <input type="text" id="tx-party" placeholder="Misal: Jamaah Jumat / Hamba Allah / PLN" />
+              </div>
+            </div>
+
+            <div class="form-grid" style="margin-top:14px;">
+              <div class="field">
+                <label for="tx-note">Catatan Tambahan (Opsional)</label>
+                <textarea id="tx-note" placeholder="Rincian tambahan bila diperlukan..."></textarea>
+              </div>
+
+              <div class="field">
+                <label for="tx-receipt">Foto Nota / Bukti Transaksi (Opsional)</label>
+                <input type="file" id="tx-receipt" accept="image/*" />
+                <div id="tx-receipt-preview-wrap" style="display:none;margin-top:8px;align-items:center;gap:12px;">
+                  <img id="tx-receipt-preview" alt="Preview Bukti" style="height:72px;border-radius:10px;border:1px solid var(--border);" />
+                  <button type="button" class="mini-btn danger" id="btn-remove-receipt">Hapus Foto</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top:20px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;" id="btn-submit-tx">
+                💾 Simpan Transaksi
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ================================================================
+             3. VIEW: RIWAYAT TRANSAKSI
+             ================================================================ -->
+        <section id="view-history" class="view-section">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Riwayat Transaksi</h2>
+              <p class="section-desc">Cari, saring, edit, atau hapus catatan pemasukan & pengeluaran</p>
+            </div>
+            <button type="button" class="btn btn-primary" data-nav="form" style="min-height:42px;padding:8px 16px;">
+              ➕ Tambah
+            </button>
+          </div>
+
+          <div class="card">
+            <div class="form-grid two-col">
+              <div class="field">
+                <label for="filter-search">Pencarian Cepat</label>
+                <input type="text" id="filter-search" placeholder="Cari keterangan, donatur, catatan..." />
+              </div>
+              <div class="field">
+                <label for="filter-month">Bulan</label>
+                <input type="month" id="filter-month" />
+              </div>
+            </div>
+            <div class="form-grid two-col" style="margin-top:12px;">
+              <div class="field">
+                <label for="filter-type">Jenis Transaksi</label>
+                <select id="filter-type">
+                  <option value="all">Semua (Masuk & Keluar)</option>
+                  <option value="income">Pemasukan Saja</option>
+                  <option value="expense">Pengeluaran Saja</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filter-wallet">Pos / Dompet Kas</label>
+                <select id="filter-wallet">
+                  <option value="all">Semua Pos / Dompet</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="filter-category">Kategori</label>
+                <select id="filter-category">
+                  <option value="all">Semua Kategori</option>
+                </select>
+              </div>
+              <div class="field" style="justify-content:flex-end;">
+                <button type="button" class="btn btn-outline" id="btn-reset-filters">
+                  🔄 Tampilkan Semua Bulan & Reset Filter
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="padding:14px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;font-size:0.9rem;">
+            <span>Hasil Filter: <strong id="hist-count">0</strong> transaksi</span>
+            <span>Masuk: <strong id="hist-sum-in" style="color:var(--income);">Rp 0</strong> &nbsp;|&nbsp; Keluar: <strong id="hist-sum-out" style="color:var(--expense);">Rp 0</strong></span>
+          </div>
+
+          <div class="tx-list" id="history-tx-list"></div>
+        </section>
+
+        <!-- ================================================================
+             4. VIEW: LAPORAN, CETAK PAPAN PENGUMUMAN, EKSPOR & KIRIM GAMBAR WA
+             ================================================================ -->
+        <section id="view-reports" class="view-section">
+          <div class="section-header no-print">
+            <div>
+              <h2 class="section-title">Laporan Kas & Bagikan ke WhatsApp</h2>
+              <p class="section-desc">Siap cetak untuk papan pengumuman, gambar grup WA, atau ekspor Excel/CSV</p>
+            </div>
+          </div>
+
+          <!-- Toolbar Kontrol Laporan -->
+          <div class="card no-print">
+            <div class="form-grid two-col">
+              <div class="field">
+                <label for="rep-period-mode">Periode Laporan</label>
+                <select id="rep-period-mode">
+                  <option value="month">Per Bulan</option>
+                  <option value="custom">Rentang Tanggal Kustom (Misal: Pekanan / Jumat ke Jumat)</option>
+                  <option value="all">Seluruh Riwayat</option>
+                </select>
+              </div>
+              <div class="field" id="rep-month-wrap">
+                <label for="rep-month">Pilih Bulan</label>
+                <input type="month" id="rep-month" />
+              </div>
+              <div class="field" id="rep-custom-start-wrap" style="display:none;">
+                <label for="rep-start">Dari Tanggal</label>
+                <input type="date" id="rep-start" />
+              </div>
+              <div class="field" id="rep-custom-end-wrap" style="display:none;">
+                <label for="rep-end">Sampai Tanggal</label>
+                <input type="date" id="rep-end" />
+              </div>
+              <div class="field">
+                <label for="rep-wallet">Filter Pos / Dompet Kas</label>
+                <select id="rep-wallet">
+                  <option value="all">Semua Pos / Dompet Kas</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="rep-detail-mode">Tampilan Rincian Tabel</label>
+                <select id="rep-detail-mode">
+                  <option value="both">Rekap Kategori + Rincian Transaksi</option>
+                  <option value="summary">Ringkasan Rekap Kategori Saja</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-top:16px;">
+              <button type="button" class="btn btn-whatsapp" id="btn-generate-wa-image">
+                🖼️ Buat & Kirim Gambar Laporan ke Grup WA
+              </button>
+              <button type="button" class="btn btn-primary" id="btn-print-report">
+                🖨️ Cetak / Simpan PDF (Papan Pengumuman)
+              </button>
+              <button type="button" class="btn btn-outline" id="btn-export-csv">
+                📊 Unduh CSV / Excel
+              </button>
+            </div>
+          </div>
+
+          <!-- KERTAS LAPORAN RESMI (SIAP CETAK) -->
+          <div class="report-paper" id="printable-report">
+            <div class="report-header">
+              <div class="brand-avatar" id="rep-brand-avatar" style="width:56px;height:56px;border-radius:14px;"></div>
+              <div style="flex:1;">
+                <h2 id="rep-org-name" style="margin:0;font-size:1.35rem;">Kas Mushola Al-Ikhlas</h2>
+                <p id="rep-org-sub" style="margin:2px 0 0;color:var(--text-muted);font-size:0.9rem;">Jl. Melati No. 12</p>
+                <p id="rep-period-title" style="margin:6px 0 0;font-weight:700;font-size:0.92rem;color:var(--primary);">Periode: -</p>
+              </div>
+            </div>
+
+            <div class="report-summary-boxes">
+              <div class="report-box">
+                <div class="lbl">Saldo Awal Periode</div>
+                <div class="val" id="rep-opening-bal">Rp 0</div>
+              </div>
+              <div class="report-box">
+                <div class="lbl">Total Kas Masuk</div>
+                <div class="val" id="rep-total-in" style="color:var(--income);">Rp 0</div>
+              </div>
+              <div class="report-box">
+                <div class="lbl">Total Kas Keluar</div>
+                <div class="val" id="rep-total-out" style="color:var(--expense);">Rp 0</div>
+              </div>
+              <div class="report-box" style="border-color:var(--primary);background:rgba(var(--primary-rgb),0.06);">
+                <div class="lbl">Saldo Akhir</div>
+                <div class="val" id="rep-closing-bal" style="color:var(--primary);">Rp 0</div>
+              </div>
+            </div>
+
+            <!-- Rekap Saldo per Dompet -->
+            <div style="margin-bottom:20px;">
+              <h3 style="font-size:0.98rem;margin:0 0 8px;">Posisi Saldo per Pos / Dompet Kas</h3>
+              <div class="report-table-wrap">
+                <table class="report-table" id="rep-wallets-table">
+                  <thead>
+                    <tr>
+                      <th>Nama Pos / Dompet Kas</th>
+                      <th class="num">Saldo Saat Ini</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Rekap per Kategori -->
+            <div style="margin-bottom:20px;">
+              <h3 style="font-size:0.98rem;margin:0 0 8px;">Rekapitulasi per Kategori</h3>
+              <div class="report-table-wrap">
+                <table class="report-table" id="rep-category-table">
+                  <thead>
+                    <tr>
+                      <th>Kategori</th>
+                      <th>Jenis</th>
+                      <th class="num">Jml Transaksi</th>
+                      <th class="num">Total Nominal</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Rincian Transaksi -->
+            <div id="rep-tx-detail-section">
+              <h3 style="font-size:0.98rem;margin:0 0 8px;">Rincian Mutasi Transaksi</h3>
+              <div class="report-table-wrap">
+                <table class="report-table" id="rep-tx-table">
+                  <thead>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Kategori & Keterangan</th>
+                      <th>Pos Kas</th>
+                      <th class="num">Masuk</th>
+                      <th class="num">Keluar</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Blok Tanda Tangan Pengurus -->
+            <div class="report-signatures">
+              <div>
+                <div id="rep-sig-left-role" style="font-weight:600;">Ketua / Pengurus</div>
+                <div class="sig-space"></div>
+                <div id="rep-sig-left-name" style="font-weight:700;text-decoration:underline;">( ............................ )</div>
+              </div>
+              <div>
+                <div id="rep-sig-right-role" style="font-weight:600;">Bendahara</div>
+                <div class="sig-space"></div>
+                <div id="rep-sig-right-name" style="font-weight:700;text-decoration:underline;">( ............................ )</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================
+             5. VIEW: PANEL SETUP ADMIN (KHUSUS ROLE ADMIN)
+             ================================================================ -->
+        <section id="view-settings" class="view-section admin-only">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">🛡️ Panel Setup Aplikasi (Khusus Admin)</h2>
+              <p class="section-desc">Pengaturan identitas, kategori, pos dompet, hak akses Bendahara, dan database</p>
+            </div>
+          </div>
+
+          <!-- SUB-NAVIGASI PANEL ADMIN -->
+          <div class="admin-tabs" id="admin-sub-tabs">
+            <button type="button" class="admin-tab-btn active" data-admin-tab="branding">🎨 Identitas & Template</button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="links">🔗 Link Bendahara & Multi-Kas</button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="master">🗂️ Pos Kas & Kategori</button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="access">🔐 Hak Akses & PIN</button>
+            <button type="button" class="admin-tab-btn" data-admin-tab="database">💾 Database & Backup</button>
+          </div>
+
+          <!-- PANE 1: IDENTITAS & TEMPLATE -->
+          <div class="admin-panel-pane active" id="admin-pane-branding">
+            <!-- A. MODE / TEMPLATE KEPERLUAN -->
+            <div class="card">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">1. Pilih Mode / Template Keperluan Cepat</h3>
+              <p class="section-desc" style="margin-bottom:14px;">Pilih preset awal sesuai penggunaan. Seluruh nama, kategori, dan pos kas tetap bebas Admin ubah kapan saja.</p>
+              <div class="template-cards" id="settings-template-cards"></div>
+            </div>
+
+            <!-- B. PROFIL, WARNA TEMA & IKON APLIKASI (DYNAMIC BRANDING) -->
+            <form id="profile-form" class="card">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">2. Profil Aplikasi / Lembaga & Ikon PWA</h3>
+              <p class="section-desc" style="margin-bottom:16px;">Mengubah pengaturan di bawah otomatis memperbarui tampilan Bendahara, kop laporan warga, warna tema, dan ikon PWA.</p>
+
+              <div class="form-grid two-col">
+                <div class="field">
+                  <label for="set-app-name">Nama Aplikasi / Nama Lembaga *</label>
+                  <input type="text" id="set-app-name" required placeholder="Misal: Kas Mushola Al-Ikhlas" />
+                </div>
+                <div class="field">
+                  <label for="set-short-name">Nama Singkat (di Layar Utama HP) *</label>
+                  <input type="text" id="set-short-name" maxlength="20" required placeholder="Misal: Kas Mushola" />
+                </div>
+                <div class="field">
+                  <label for="set-subtitle">Subjudul / Alamat / Keterangan</label>
+                  <input type="text" id="set-subtitle" placeholder="Misal: Jl. Melati No. 12, RT 05/02" />
+                </div>
+                <div class="field">
+                  <label for="set-currency">Mata Uang</label>
+                  <select id="set-currency"></select>
+                </div>
+              </div>
+
+              <!-- Warna Tema -->
+              <div class="field" style="margin-top:16px;">
+                <label>Warna Tema Utama</label>
+                <div class="color-swatches" id="theme-color-swatches"></div>
+                <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+                  <input type="color" id="set-custom-color" value="#0f766e" style="width:46px;height:38px;border:1px solid var(--border);border-radius:8px;padding:2px;cursor:pointer;" />
+                  <span style="font-size:0.85rem;color:var(--text-muted);">Atau pilih warna kustom bebas</span>
+                </div>
+              </div>
+
+              <!-- Kustomisasi Ikon Aplikasi -->
+              <div class="field" style="margin-top:18px;">
+                <label>Pilih Ikon Aplikasi (Preset atau Unggah Logo Sendiri)</label>
+                <div class="preset-icon-grid" id="preset-icon-picker"></div>
+
+                <div style="margin-top:12px;padding:14px;border:1.5px dashed var(--border);border-radius:14px;background:var(--surface-alt);display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+                  <div class="brand-avatar" id="preview-custom-icon" style="width:56px;height:56px;border-radius:14px;"></div>
+                  <div style="flex:1;min-width:200px;">
+                    <div style="font-weight:700;font-size:0.92rem;">Unggah Gambar / Logo Kustom (PNG, JPG, SVG)</div>
+                    <div style="font-size:0.8rem;color:var(--text-muted);margin-bottom:6px;">Logo akan dipaketkan otomatis menjadi ikon aplikasi 192x192 & 512x512 px.</div>
+                    <input type="file" id="set-logo-upload" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="btn-row" style="margin-top:18px;">
+                <button type="submit" class="btn btn-primary">💾 Simpan Identitas & Perbarui Ikon PWA</button>
+                <button type="button" class="btn btn-outline" id="btn-download-pwa-pack">
+                  📦 Generator Aset PWA (Unduh Icon 192/512 & manifest.json)
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- PANE 2: MASTER POS DOMPET & KATEGORI -->
+          <div class="admin-panel-pane" id="admin-pane-master">
+            <!-- C. KELOLA POS / DOMPET KAS -->
+            <div class="card" id="card-manage-wallets">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">Kelola Pos / Dompet Kas</h3>
+              <p class="section-desc" style="margin-bottom:14px;">Daftar dompet yang dapat dipilih Bendahara saat mencatat pemasukan & pengeluaran.</p>
+
+              <form id="wallet-form" class="form-grid two-col" style="align-items:end;">
+                <input type="hidden" id="edit-wallet-id" value="" />
+                <div class="field">
+                  <label for="wallet-name-input">Nama Pos / Dompet Kas</label>
+                  <input type="text" id="wallet-name-input" placeholder="Contoh: Rekening BSI Masjid" required />
+                </div>
+                <div class="field">
+                  <label for="wallet-init-input">Saldo Awal Bawaan (Opsional)</label>
+                  <input type="number" id="wallet-init-input" value="0" step="any" />
+                </div>
+                <div class="field">
+                  <label for="wallet-color-input">Warna Label</label>
+                  <input type="color" id="wallet-color-input" value="#0f766e" style="height:48px;width:100%;padding:4px;border-radius:12px;border:1.5px solid var(--border);" />
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary" id="btn-save-wallet" style="flex:1;">➕ Simpan Pos Kas</button>
+                  <button type="button" class="btn btn-outline" id="btn-cancel-wallet" style="display:none;">Batal</button>
+                </div>
+              </form>
+
+              <div class="manage-list" id="wallets-manage-list"></div>
+            </div>
+
+            <!-- D. KELOLA KATEGORI PEMASUKAN & PENGELUARAN -->
+            <div class="card">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">Kelola Kategori Pemasukan & Pengeluaran</h3>
+              <p class="section-desc" style="margin-bottom:14px;">Daftar kategori transaksi yang tersedia untuk Bendahara.</p>
+
+              <form id="category-form" class="form-grid two-col" style="align-items:end;">
+                <input type="hidden" id="edit-cat-id" value="" />
+                <div class="field">
+                  <label for="cat-name-input">Nama Kategori</label>
+                  <input type="text" id="cat-name-input" placeholder="Contoh: Infaq Subuh / Penjualan" required />
+                </div>
+                <div class="field">
+                  <label for="cat-type-input">Jenis</label>
+                  <select id="cat-type-input">
+                    <option value="income">Pemasukan (Kas Masuk)</option>
+                    <option value="expense">Pengeluaran (Kas Keluar)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="cat-badge-input">Ikon / Emoji Singkat</label>
+                  <input type="text" id="cat-badge-input" maxlength="4" placeholder="🕌 / 📥 / 💡" value="📥" />
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-primary" id="btn-save-cat" style="flex:1;">➕ Simpan Kategori</button>
+                  <button type="button" class="btn btn-outline" id="btn-cancel-cat" style="display:none;">Batal</button>
+                </div>
+              </form>
+
+              <div class="form-grid two-col" style="margin-top:16px;">
+                <div>
+                  <h4 style="margin:0 0 8px;color:var(--income);">⬇️ Kategori Pemasukan</h4>
+                  <div class="manage-list" id="cats-income-list"></div>
+                </div>
+                <div>
+                  <h4 style="margin:0 0 8px;color:var(--expense);">⬆️ Kategori Pengeluaran</h4>
+                  <div class="manage-list" id="cats-expense-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE 3: HAK AKSES BENDAHARA, PIN ADMIN & PENANDATANGAN -->
+          <div class="admin-panel-pane" id="admin-pane-access">
+            <div class="card">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">Hak Akses Peran (Admin vs Bendahara) & Keamanan PIN</h3>
+              <p class="section-desc" style="margin-bottom:16px;">Atur batas kewenangan Bendahara, PIN khusus Admin, serta nama penandatangan laporan warga.</p>
+
+              <form id="security-form">
+                <!-- 1. PIN Khusus Admin -->
+                <div style="padding:14px;border-radius:14px;background:#fffbeb;border:1px solid #fde68a;margin-bottom:16px;">
+                  <div style="font-weight:750;color:#78350f;margin-bottom:4px;">🛡️ PIN Akses Admin (Wajib untuk Masuk Setup Aplikasi)</div>
+                  <div style="font-size:0.83rem;color:#92400e;margin-bottom:10px;" id="admin-pin-status-note">
+                    PIN ini melindungi menu Setup Aplikasi agar tidak dapat dibuka oleh Bendahara atau pengguna lain.
+                  </div>
+                  <div class="form-grid two-col">
+                    <div class="field">
+                      <label for="set-admin-pin">Ganti PIN Admin Baru (4 Digit Angka)</label>
+                      <input type="password" id="set-admin-pin" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="Kosongkan jika tidak ingin mengubah PIN Admin" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 2. Kewenangan Bendahara -->
+                <div style="padding:14px;border-radius:14px;background:var(--surface-alt);border:1px solid var(--border);margin-bottom:16px;">
+                  <div style="font-weight:750;margin-bottom:8px;">👤 Pengaturan Kewenangan Bendahara</div>
+                  <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;">
+                    <input type="checkbox" id="set-treasurer-can-edit" style="width:20px;height:20px;margin-top:2px;" />
+                    <div>
+                      <div style="font-weight:650;">Izinkan Bendahara Mengedit / Menghapus Transaksi yang Sudah Disimpan</div>
+                      <div style="font-size:0.82rem;color:var(--text-muted);">
+                        Jika dimatikan, Bendahara <strong>hanya bisa menambah pemasukan/pengeluaran baru dan membuat laporan ke warga</strong>. Koreksi atau hapus transaksi lama hanya bisa dilakukan oleh Admin.
+                      </div>
+                    </div>
+                  </label>
+
+                  <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+
+                  <div class="form-grid two-col" style="align-items:center;">
+                    <div class="field">
+                      <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
+                        <input type="checkbox" id="set-pin-enabled" style="width:20px;height:20px;" />
+                        <span>Aktifkan Kunci Layar PIN Saat Buka Aplikasi (PIN Bendahara)</span>
+                      </label>
+                      <span style="font-size:0.82rem;color:var(--text-muted);">Mencegah orang luar membuka aplikasi saat HP Bendahara dipinjam.</span>
+                    </div>
+                    <div class="field">
+                      <label for="set-pin-code">PIN Kunci Layar Bendahara (4 Digit)</label>
+                      <input type="password" id="set-pin-code" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="Contoh: 5678" />
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 3. Penandatangan Laporan Warga -->
+                <h4 style="margin:0 0 10px;font-size:0.98rem;">✍️ Nama Pejabat Penandatangan di Laporan Warga & Gambar WA</h4>
+                <div class="form-grid two-col">
+                  <div class="field">
+                    <label for="sig-left-role">Jabatan Kiri (Laporan)</label>
+                    <input type="text" id="sig-left-role" placeholder="Ketua DKM / Ketua RT" />
+                  </div>
+                  <div class="field">
+                    <label for="sig-left-name">Nama Pejabat Kiri</label>
+                    <input type="text" id="sig-left-name" placeholder="Contoh: H. Abdullah" />
+                  </div>
+                  <div class="field">
+                    <label for="sig-right-role">Jabatan Kanan (Laporan)</label>
+                    <input type="text" id="sig-right-role" placeholder="Bendahara" />
+                  </div>
+                  <div class="field">
+                    <label for="sig-right-name">Nama Pejabat Kanan</label>
+                    <input type="text" id="sig-right-name" placeholder="Contoh: Ust. Rahmat" />
+                  </div>
+                </div>
+
+                <div class="btn-row" style="margin-top:18px;">
+                  <button type="submit" class="btn btn-primary">💾 Simpan Hak Akses, PIN & Pengurus</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- PANE 4: DATABASE, BACKUP & RESTORE (KHUSUS ADMIN) -->
+          <div class="admin-panel-pane" id="admin-pane-database">
+            <div class="card">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">Manajemen Database, Backup & Impor (Khusus Admin)</h3>
+              <p class="section-desc" style="margin-bottom:14px;">Fitur pemulihan database dan penghapusan massal hanya tersedia untuk Admin demi keamanan kas.</p>
+
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary" id="btn-backup-json">
+                  ⬇️ Backup Penuh (.JSON)
+                </button>
+                <label class="btn btn-outline" style="cursor:pointer;">
+                  ⬆️ Restore dari Backup (.JSON)
+                  <input type="file" id="input-restore-json" accept="application/json,.json" style="display:none;" />
+                </label>
+                <button type="button" class="btn btn-outline" id="btn-settings-export-csv">
+                  📊 Ekspor Semua Transaksi (.CSV / Excel)
+                </button>
+                <label class="btn btn-outline" style="cursor:pointer;">
+                  📥 Impor Transaksi (.CSV)
+                  <input type="file" id="input-import-csv" accept=".csv,text/csv" style="display:none;" />
+                </label>
+              </div>
+
+              <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+                <span style="font-size:0.84rem;color:var(--text-muted);">Ingin mulai pembukuan bersih dari nol tanpa contoh transaksi?</span>
+                <button type="button" class="btn btn-danger" id="btn-clear-tx" style="min-height:40px;padding:6px 14px;font-size:0.85rem;">
+                  🗑️ Kosongkan Semua Transaksi
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANE 5: LINK BENDAHARA & MULTI-BUKU KAS (1 HOSTING UNTUK BANYAK KEPERLUAN) -->
+          <div class="admin-panel-pane" id="admin-pane-links">
+            <!-- A. GENERATOR LINK SIAP PAKAI UNTUK BENDAHARA -->
+            <div class="card">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <h3 style="margin:0;font-size:1.08rem;">1. Buat Link Siap Pakai untuk Bendahara</h3>
+                <span class="role-badge bendahara" id="active-ws-badge">Buku Kas Aktif: default</span>
+              </div>
+              <p class="section-desc" style="margin-bottom:14px;">
+                Setelah Anda selesai mengatur Nama Lembaga, Warna, Ikon, Kategori, Pos Dompet, dan PIN Admin di sini, buat link di bawah lalu kirimkan ke WhatsApp Bendahara. Saat Bendahara membuka link tersebut, HP Bendahara otomatis ter-setup sesuai pengaturan Anda!
+              </p>
+
+              <div class="form-grid two-col" style="align-items:end;">
+                <div class="field">
+                  <label for="share-ws-slug">Kode Link Buku Kas (`?ws=...`)</label>
+                  <input type="text" id="share-ws-slug" placeholder="Misal: mushola-al-ikhlas / kas-rt05" />
+                </div>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary" id="btn-build-setup-link" style="width:100%;">
+                    🔗 Buat Link Setup Bendahara
+                  </button>
+                </div>
+              </div>
+
+              <div id="generated-link-box" style="display:none;margin-top:14px;padding:14px;border-radius:14px;background:var(--surface-alt);border:1.5px solid var(--primary);">
+                <div style="font-weight:700;font-size:0.88rem;margin-bottom:6px;color:var(--primary);">
+                  ✓ Link Siap Dikirim ke Bendahara:
+                </div>
+                <input type="text" id="generated-link-output" readonly style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);font-size:0.84rem;background:#fff;margin-bottom:10px;" />
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary" id="btn-copy-setup-link" style="min-height:42px;">
+                    📋 Salin Link
+                  </button>
+                  <button type="button" class="btn btn-whatsapp" id="btn-wa-setup-link" style="min-height:42px;">
+                    📲 Kirim Link via WhatsApp
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- B. BUAT / BUKA BUKU KAS TERPISAH (KEUANGAN PRIBADI / UMKM / RT / MASJID) -->
+            <div class="card">
+              <h3 style="margin:0 0 4px;font-size:1.08rem;">2. Buat Buku Kas Baru (Keuangan Pribadi, Usaha, RT, dll.)</h3>
+              <p class="section-desc" style="margin-bottom:14px;">
+                Dari <strong>1 alamat GitHub Pages yang sama</strong>, Anda bisa memisahkan banyak buku kas berbeda lewat parameter <code>?ws=kode</code>. Setiap kode memiliki database saldo & transaksi yang <strong>100% terpisah</strong> (tidak bercampur).
+              </p>
+
+              <form id="new-workspace-form" class="form-grid two-col">
+                <div class="field">
+                  <label for="new-ws-id">Kode URL Unik (tanpa spasi) *</label>
+                  <input type="text" id="new-ws-id" required placeholder="Contoh: pribadi / usaha-kopi / rt05" />
+                </div>
+                <div class="field">
+                  <label for="new-ws-name">Nama Aplikasi / Buku Kas *</label>
+                  <input type="text" id="new-ws-name" required placeholder="Contoh: Keuangan Pribadi Saya" />
+                </div>
+                <div class="field">
+                  <label for="new-ws-tpl">Template Kategori Awal</label>
+                  <select id="new-ws-tpl">
+                    <option value="umum">Keuangan Umum / Pribadi / Usaha</option>
+                    <option value="masjid">Mushola / Masjid</option>
+                    <option value="organisasi">Kas Organisasi / Komunitas / RT</option>
+                  </select>
+                </div>
+                <div class="field" style="justify-content:center;">
+                  <label style="display:flex;align-items:center;gap:10px;cursor:pointer;margin-top:18px;">
+                    <input type="checkbox" id="new-ws-clean" checked style="width:19px;height:19px;" />
+                    <span>Mulai bersih dari Rp 0 (tanpa contoh transaksi)</span>
+                  </label>
+                </div>
+                <div class="btn-row" style="grid-column: 1 / -1;">
+                  <button type="submit" class="btn btn-primary">
+                    🚀 Buat & Buka Link Buku Kas Baru
+                  </button>
+                </div>
+              </form>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:18px 0;" />
+
+              <h4 style="margin:0 0 8px;font-size:0.95rem;">📚 Daftar Buku Kas di Perangkat / Browser Ini</h4>
+              <div class="manage-list" id="local-workspaces-list"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (MOBILE) -->
+  <nav class="bottom-nav no-print" aria-label="Navigasi Bawah">
+    <button type="button" class="bnav-btn active" data-nav="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span>Ringkasan</span>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="history">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      <span>Riwayat</span>
+    </button>
+    <button type="button" class="bnav-fab" data-nav="form" aria-label="Catat Transaksi">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="bnav-btn" data-nav="reports">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg>
+      <span>Laporan Warga</span>
+    </button>
+    <button type="button" class="bnav-btn admin-only" data-nav="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span>Setup Admin</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: PREVIEW GAMBAR LAPORAN WHATSAPP -->
+  <div class="modal-backdrop" id="modal-wa-report">
+    <div class="modal-box" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.1rem;">📤 Kirim Gambar Laporan ke Grup WA</h3>
+        <button type="button" class="mini-btn" data-close-modal="modal-wa-report">✕ Tutup</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:0.86rem;color:var(--text-muted);">
+        Gambar infografis laporan ini siap langsung dikirim ke Grup WhatsApp Jamaah / Warga / Pengurus:
+      </p>
+      <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:14px;padding:10px;text-align:center;margin-bottom:14px;">
+        <img id="wa-report-img-preview" alt="Gambar Laporan Keuangan" style="max-width:100%;height:auto;border-radius:10px;box-shadow:var(--shadow-sm);" />
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-whatsapp" id="btn-share-wa-native" style="flex:1;">
+          📲 Bagikan Langsung ke WhatsApp
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-download-wa-img">
+          ⬇️ Unduh Gambar (.PNG)
+        </button>
+        <button type="button" class="btn btn-outline" id="btn-copy-wa-text">
+          📋 Salin Teks WA & Buka WA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PANDUAN INSTALL PWA (ANDROID & iOS) -->
+  <div class="modal-backdrop" id="modal-install-guide">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.1rem;">📲 Pasang Aplikasi ke Layar Utama HP</h3>
+        <button type="button" class="mini-btn" data-close-modal="modal-install-guide">✕ Tutup</button>
+      </div>
+      <div style="font-size:0.9rem;display:flex;flex-direction:column;gap:12px;">
+        <div style="padding:12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);">
+          <strong>🤖 HP Android (Google Chrome / Edge):</strong>
+          <ol style="margin:6px 0 0;padding-left:20px;">
+            <li>Ketuk ikon titik tiga <strong>(⋮)</strong> di pojok kanan atas browser.</li>
+            <li>Pilih <strong>"Tambahkan ke layar utama"</strong> atau <strong>"Instal aplikasi"</strong>.</li>
+            <li>Aplikasi akan muncul di layar HP seperti aplikasi penuh dan bisa dibuka tanpa internet!</li>
+          </ol>
+        </div>
+        <div style="padding:12px;border-radius:12px;background:var(--surface-alt);border:1px solid var(--border);">
+          <strong>🍎 iPhone / iPad (Safari iOS):</strong>
+          <ol style="margin:6px 0 0;padding-left:20px;">
+            <li>Ketuk tombol <strong>Bagikan / Share</strong> (ikon kotak dengan panah ke atas ⬆️ di bawah layar Safari).</li>
+            <li>Geser ke bawah lalu pilih <strong>"Tambah ke Layar Utama" (Add to Home Screen)</strong>.</li>
+            <li>Ketuk <strong>Tambah</strong> di pojok kanan atas.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: LIHAT FOTO BUKTI / NOTA -->
+  <div class="modal-backdrop" id="modal-receipt-view">
+    <div class="modal-box" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;font-size:1.05rem;">🧾 Bukti / Nota Transaksi</h3>
+        <button type="button" class="mini-btn" data-close-modal="modal-receipt-view">✕ Tutup</button>
+      </div>
+      <img id="modal-receipt-img" alt="Bukti Transaksi" style="max-width:100%;max-height:70vh;border-radius:12px;" />
+    </div>
+  </div>
+
+  <!-- MODAL 4: LOGIN MASUK MODE ADMIN -->
+  <div class="modal-backdrop" id="modal-admin-login">
+    <div class="modal-box" style="max-width:400px;text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;font-size:1.1rem;">🛡️ Masuk Mode Admin</h3>
+        <button type="button" class="mini-btn" data-close-modal="modal-admin-login">✕ Tutup</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:0.86rem;color:var(--text-muted);">
+        Menu Setup Aplikasi, Kategori, Pos Kas & Database hanya dapat diakses oleh <strong>Admin</strong>.
+      </p>
+      <div id="admin-default-pin-hint" style="padding:9px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:0.82rem;margin-bottom:14px;">
+        💡 PIN Admin awal bawaan: <strong>1234</strong><br/>(Segera ganti di tab <em>Hak Akses & PIN</em> setelah masuk)
+      </div>
+
+      <form id="admin-login-form">
+        <div class="field" style="text-align:left;">
+          <label for="admin-pin-input">Masukkan 4 Digit PIN Admin</label>
+          <input type="password" id="admin-pin-input" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="••••" required style="text-align:center;font-size:1.5rem;letter-spacing:0.35em;font-weight:800;" />
+        </div>
+        <p id="admin-login-error" style="color:var(--expense);font-size:0.85rem;min-height:20px;margin:8px 0;font-weight:650;"></p>
+        <div class="btn-row">
+          <button type="submit" class="btn btn-primary" style="flex:1;">🔓 Buka Setup Admin</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

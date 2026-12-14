@@ -1,0 +1,12 @@
+# Abaikan peluncur server lokal Windows agar tidak ikut ter-publish ke GitHub
+Jalankan-Aplikasi.bat
+start-server.ps1
+
+# File backup data kas lokal jangan pernah di-commit ke Git
+backup-*.json
+*.csv
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/

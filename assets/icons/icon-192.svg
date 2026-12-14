@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Wallet & Mosque/Community subtle hybrid emblem -->
+  <rect x="96" y="148" width="320" height="228" rx="36" fill="#ffffff" opacity="0.96"/>
+  <path d="M128 148 V128 C128 110 142 96 160 96 H352 C370 96 384 110 384 128 V148" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round"/>
+  <rect x="296" y="226" width="120" height="72" rx="22" fill="#0f766e"/>
+  <circle cx="334" cy="262" r="14" fill="#fbbf24"/>
+  <path d="M148 220 H252 M148 264 H232 M148 308 H260" stroke="#0f766e" stroke-width="20" stroke-linecap="round" opacity="0.35"/>
+</svg>
